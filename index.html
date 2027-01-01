@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=1024">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <title>Statistik Belanja Online · Tingkat pembelian</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="data/summary.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+<header>
+  <div class="brand"><svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#0F0F10"/><path d="M6 9h4l3 14h13l3-12M16 18v-4m5 4v-7m5 7V8" stroke="white" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><g fill="white"><circle cx="15" cy="27" r="1.7"/><circle cx="25" cy="27" r="1.7"/></g></svg>Statistik Belanja Online</div>
+  <nav><button id="about">Tentang data</button><a href="https://archive.ics.uci.edu/dataset/468/online" target="_blank" rel="noopener">Sumber UCI ↗</a></nav>
+</header>
+<main>
+  <div class="heading">
+    <div><h1>Tingkat pembelian pengunjung baru dan kembali</h1><p>Berapa persen kunjungan yang menghasilkan pembelian?</p></div>
+    <div class="filters">
+      <label><svg viewBox="0 0 24 24"><path d="M3 5h18v16H3z M3 10h18 M8 3v4 M16 3v4"/></svg><select aria-label="Bulan" id="month"><option value="-1">Semua bulan</option></select></label>
+      <label><svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18M8 4v4M16 10v4M9 16v4"/></svg><select aria-label="Jenis hari" id="day"><option value="-1">Semua hari</option><option value="0">Senin–Jumat</option><option value="1">Sabtu–Minggu</option></select></label>
+      <button id="reset"><svg viewBox="0 0 24 24"><path d="M3 10a9 9 0 1 1 2 8 M3 4v6h6"/></svg>Reset</button>
+    </div>
+  </div>
+  <noscript>Aktifkan JavaScript untuk menampilkan grafik dan menghitung tingkat pembelian.</noscript>
+  <p id="error" role="alert" hidden>Data atau pustaka grafik gagal dimuat. Pastikan folder data dan vendor berada di samping index.html.</p>
+  <div aria-live="polite" aria-atomic="true">
+    <section class="hero" aria-label="Perbandingan utama">
+      <div><h2><i></i>Pengunjung baru</h2><strong id="newRate"></strong><small id="newCount"></small></div>
+      <div><h2><i class="back"></i>Pengunjung kembali</h2><strong id="backRate"></strong><small id="backCount"></small></div>
+      <div id="insight"></div>
+    </section>
+    <div class="kpis">
+      <div>Total kunjungan <b id="total"></b></div>
+      <div>Dengan pembelian <b id="orders"></b></div>
+      <div>Tingkat pembelian <b id="rate"></b></div>
+      <small id="other"></small>
+    </div>
+  </div>
+  <div class="grid">
+    <article>
+      <h2>Tingkat pembelian menurut jenis hari</h2>
+      <div class="scope" id="daysScope"></div>
+      <div class="tools"><div class="legend"></div><span class="hint">Klik batang untuk memilih hari</span></div>
+      <div class="plot"><canvas id="days" tabindex="0" aria-label="Grafik batang per jenis hari. Gunakan panah kiri atau kanan untuk rincian, Enter untuk memilih."></canvas></div>
+      <p class="caption" id="dayNote"></p>
+    </article>
+    <article>
+      <h2>Tren tingkat pembelian bulanan</h2>
+      <div class="scope" id="monthsScope"></div>
+      <div class="tools"><div class="legend lines"></div><span class="hint">Klik titik untuk memilih bulan</span></div>
+      <div class="plot"><canvas id="months" tabindex="0" aria-label="Grafik garis bulanan. Gunakan panah kiri atau kanan untuk rincian, Enter untuk memilih."></canvas></div>
+      <p class="caption" id="monthNote"></p><small id="monthLimit"></small>
+    </article>
+  </div>
+  <article class="pairs">
+    <div class="row">
+      <div><h2>Tingkat pembelian menurut jumlah halaman produk</h2><div class="scope" id="pagesScope"></div></div>
+      <div class="legend"></div>
+    </div>
+    <div class="plot"><canvas id="pages" tabindex="0" aria-label="Grafik titik berpasangan menurut jumlah halaman. Gunakan panah atas atau bawah untuk rincian."></canvas></div>
+    <p id="pageNote" class="caption"></p><small id="pageLimit"></small>
+  </article>
+  <details><summary>Lihat rincian angka pada grafik</summary><div id="tables"></div></details>
+</main>
+<footer><span><a href="https://archive.ics.uci.edu/dataset/468/online" target="_blank" rel="noopener">Online Shoppers Purchasing Intention</a> · UCI Machine Learning Repository</span><span>Sakar &amp; Kastro (2018) · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></span></footer>
+<div id="tip" role="status" hidden></div>
+<dialog id="info" aria-labelledby="infoTitle">
+  <form method="dialog"><h2 id="infoTitle">Tentang data</h2><button aria-label="Tutup">×</button></form>
+  <p>Setiap baris mewakili satu kunjungan ke situs belanja. Pengunjung kembali pernah mengakses situs sebelumnya, meskipun belum tentu pernah membeli.</p>
+  <h3>Cara membaca persentase</h3>
+  <p>Tingkat pembelian (<em>conversion rate</em>) adalah jumlah kunjungan dengan pembelian (Revenue = TRUE) dibagi jumlah kunjungan dalam kelompok yang sama, dikali 100%. Selisih memakai angka sebelum pembulatan.</p>
+  <p>Ringkasan total mencakup kategori lainnya. Perbandingan hanya memakai pengunjung baru dan kembali. Tanda — berarti tidak ada kunjungan. Angka 0% berarti ada kunjungan tanpa satu pun pembelian.</p>
+  <h3>Cara menjelajahi grafik</h3>
+  <p>Klik batang atau titik bulan untuk memfilter, lalu klik lagi untuk membatalkan. Grafik hari tetap menampilkan kedua jenis hari dan grafik bulan tetap menampilkan seluruh periode. Pilihan aktif diberi latar biru muda.</p>
+  <p>Tekan nama kelompok pada legenda untuk menyembunyikan satu seri di grafik itu. Ringkasan dan tabel tetap menampilkan kedua kelompok. Grafik selalu mempertahankan setidaknya satu kelompok dengan data. Gunakan tombol panah pada grafik untuk membaca rincian dan Esc untuk menutupnya.</p>
+  <h3>Kelompok halaman produk</h3>
+  <p>Batas 7, 18 dan 38 halaman mengikuti kuartil seluruh data. Kelompok 85 ke atas melewati batas atas IQR sebesar 84,5. Kunjungan dengan nol halaman produk dipisahkan. Batas tetap saat filter berubah.</p>
+  <p>Semua 12.330 sesi asli dipertahankan. Persentase dari sedikit kunjungan mudah berubah. Pola pada grafik tidak membuktikan sebab-akibat.</p>
+  <a href="data/online_shoppers_intention.csv" download>Unduh CSV asli</a>
+</dialog>
+</body></html>
