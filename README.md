@@ -2,7 +2,7 @@
 
 > Dashboard ini membandingkan tingkat pembelian pengunjung baru dan pengunjung yang kembali berdasarkan 12.330 sesi belanja dari UCI Machine Learning Repository.
 
-[Cara menjalankan dashboard di komputer](#cara-jalankan-di-lokal)
+[Buka dashboard](https://statistik-belanja-online.vercel.app/) · [Cara menjalankan dashboard di komputer](#cara-jalankan-di-lokal)
 
 ![Tampilan Statistik Belanja Online](docs/dashboard.png)
 
@@ -43,6 +43,7 @@ Buka `index.html` di browser laptop atau komputer. Biarkan folder `data` dan `ve
 - HTML, CSS, dan JavaScript untuk tampilan, filter, dan perhitungan tingkat pembelian.
 - Chart.js 4.5.1 untuk ketiga grafik. Saat dibuka melalui server web, dashboard memuat Chart.js dari CDN dengan [salinan lokal](vendor/chart.umd.min.js) sebagai cadangan. [Lisensi Chart.js](vendor/LICENSE.md).
 - Python 3 untuk mengolah CSV dengan pustaka standar.
+- Vercel untuk hosting dashboard.
 
 Skrip [prepare.py](prepare.py) menghitung jumlah kunjungan dan pembelian berdasarkan `Month`, `Weekend`, `VisitorType`, dan rentang `ProductRelated`. Hasilnya sudah tersimpan di [data/summary.js](data/summary.js). Jika isi CSV berubah, jalankan `python prepare.py` dari folder proyek lalu muat ulang halaman.
 
