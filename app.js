@@ -4,8 +4,8 @@ const months = 'Januari Februari Maret April Mei Juni Juli Agustus September Okt
 const shortMonths = 'Jan Feb Mar Apr Mei Jun Jul Agu Sep Okt Nov Des'.split(' ');
 const days = ['Senin–Jumat','Sabtu–Minggu'];
 const ranges = ['0','1–7','8–18','19–38','39–84','≥85'];
-const groups = ['Baru','Kembali'];
-const colors = ['#1c36fe','#6374c5'];
+const groups = ['Pengunjung Baru','Pengunjung Lama'];
+const colors = ['#bf430d','#006e70'];
 const labels = {days, months, pages:ranges};
 const titles = {days:'Jenis hari',months:'Bulan',pages:'Halaman produk'};
 const num = value => value.toLocaleString('id-ID');
@@ -41,16 +41,16 @@ function summarize(rows){
   let text;
   if(diff===null) text='Kedua kelompok belum bisa dibandingkan.<p>Pilih bulan atau jenis hari lain agar kedua kelompok memiliki data.</p>';
   else {
-    const higher=diff>0?'baru':'kembali';
-    text=diff===0?'Tingkat pembelian kedua kelompok sama.':'Tingkat pembelian pengunjung '+higher+' <b>'+dec(Math.abs(diff))+' poin persentase lebih tinggi.</b>';
-    let note=a.buy===b.buy?'Jumlah kunjungan dengan pembelian sama.':'Pengunjung '+(a.buy>b.buy?'baru':'yang kembali')+' mencatat lebih banyak kunjungan dengan pembelian.';
+    const higher=diff>0?'Pengunjung Baru':'Pengunjung Lama';
+    text=diff===0?'Tingkat pembelian kedua kelompok sama.':'Tingkat pembelian '+higher+' <b>'+dec(Math.abs(diff))+' poin persentase lebih tinggi.</b>';
+    let note=a.buy===b.buy?'Jumlah kunjungan dengan pembelian sama.':(a.buy>b.buy?'Pengunjung Baru':'Pengunjung Lama')+' mencatat lebih banyak kunjungan yang menghasilkan pembelian.';
     if(Math.min(a.n,b.n)<30) note='Jumlah kunjungan salah satu kelompok kurang dari 30. Baca persentase dengan hati-hati.';
     text+='<p>'+note+'</p>';
   }
   $('insight').innerHTML=text;
 }
 const noteIds={days:'dayNote',months:'monthNote',pages:'pageNote'};
-const people=['pengunjung baru','pengunjung yang kembali'];
+const people=groups;
 function strongest(rows){
   return rows.reduce((best,row)=>!best||row.value>best.value?row:best,null);
 }
@@ -63,12 +63,14 @@ function updateChartNote(id,chart){
   const peak=j=>strongest(rows.map((p,i)=>({i,value:p[j].rate})).filter(r=>r.value!==null));
   if(id==='months'){
     const feb=rows[1][0];
-    $('monthLimit').textContent='Januari dan April tanpa data.'+(visible.includes(0)?(feb.n?' Februari hanya mencatat satu kunjungan baru.':' Tidak ada kunjungan baru pada Februari untuk hari pilihan.'):'');
+    $('monthLimit').textContent='Tidak ada data untuk Januari dan April. Titik di 0% berarti ada kunjungan, tetapi tidak ada pembelian.'+(visible.includes(0)?(feb.n?' Februari hanya mencatat satu kunjungan dari Pengunjung Baru.':' Tidak ada kunjungan dari Pengunjung Baru pada Februari untuk jenis hari yang dipilih.'):'');
   }
   if(id==='pages'){
-    $('pagesScope').textContent=(month<0?'Semua bulan':months[month])+' · '+(day<0?'Semua hari':days[day])+' · '+(visible.length===2?'Setiap garis membandingkan dua kelompok dalam rentang yang sama.':'Hanya '+people[visible[0]]+' yang ditampilkan.');
+    $('pagesScope').textContent=(month<0?'Semua bulan':months[month])+' · '+(day<0?'Semua hari':days[day])+' · '+(visible.length===2?'Semakin panjang garis, semakin besar selisih tingkat pembelian kedua kelompok.':'Grafik hanya menampilkan data '+people[visible[0]]+'.');
+    const row=rows[0],both=visible.length===2;
+    $('example').textContent='Baris 0 berarti pengunjung tidak membuka halaman produk.'+(both&&row.every(v=>v.n)?' Pada baris ini, '+num(row[0].buy)+' dari '+num(row[0].n)+' kunjungan dari Pengunjung Baru ('+pct(row[0].rate)+') dan '+num(row[1].buy)+' dari '+num(row[1].n)+' kunjungan dari Pengunjung Lama ('+pct(row[1].rate)+') berakhir dengan pembelian.':'');
     const low=rows.flatMap(p=>visible.map(j=>p[j])).filter(v=>v.n && v.n<30).length;
-    $('pageLimit').textContent='Dalam kurung tercantum sesi dengan pembelian / total sesi. Tanda — berarti tidak ada kunjungan.'+(low?' '+low+' kelompok memiliki kurang dari 30 kunjungan.':'');
+    $('pageLimit').textContent='Angka dalam kurung menunjukkan kunjungan dengan pembelian dibagi total kunjungan. Tanda — berarti tidak ada data.'+(low?' '+low+' kelompok memiliki kurang dari 30 kunjungan.':'');
   }
   if(visible.length===1){
     const j=visible[0], top=peak(j);
@@ -94,27 +96,27 @@ function updateChartNote(id,chart){
     }
   }else if(id==='months'){
     const a=peak(0),b=peak(1);
-    const peaks=a.i===b.i?'Keduanya mencapai puncak pada '+label(a.i)+'.':'Puncak kelompok baru pada '+label(a.i)+' dan kelompok kembali pada '+label(b.i)+'.';
-    note.textContent='Tingkat pembelian pengunjung baru lebih tinggi pada '+wins+' dari '+compared.length+' bulan yang bisa dibandingkan. '+peaks;
+    const peaks=a.i===b.i?'Keduanya mencapai puncak pada '+label(a.i)+'.':'Puncak untuk Pengunjung Baru terjadi pada '+label(a.i)+' dan untuk Pengunjung Lama pada '+label(b.i)+'.';
+    note.textContent='Tingkat pembelian Pengunjung Baru lebih tinggi pada '+wins+' dari '+compared.length+' bulan yang bisa dibandingkan. '+peaks;
   }else{
     const top=strongest(compared.map(r=>({...r,value:Math.abs(r.diff)})));
     if(!top.value){
       note.textContent='Tingkat pembelian sama pada semua rentang yang bisa dibandingkan.';
       return;
     }
-    const lead=all===null?'Pengunjung baru memiliki tingkat pembelian lebih tinggi pada '+wins+' dari '+compared.length+' rentang yang bisa dibandingkan. ':'Tingkat pembelian '+people[all]+' lebih tinggi pada '+compared.length+' rentang yang bisa dibandingkan. ';
+    const lead=all===null?'Tingkat pembelian Pengunjung Baru lebih tinggi pada '+wins+' dari '+compared.length+' rentang yang bisa dibandingkan. ':'Tingkat pembelian '+people[all]+' lebih tinggi pada '+compared.length+' rentang yang bisa dibandingkan. ';
     const small=rows[top.i].some(v=>v.n<30);
     note.textContent=lead+('Selisih terbesar mencapai '+points(top.diff)+' pada '+label(top.i)+'.'+(small?' Sampel pada rentang ini kecil.':''));
   }
 }
 function updateNotes(){
   const m=month<0?'Semua bulan':months[month], d=day<0?'Semua hari':days[day];
-  $('daysScope').innerHTML=m+' · Kedua jenis hari'+(day>=0?' · <b>Sorotan '+d+'</b>':'');
-  $('monthsScope').innerHTML='Semua bulan · '+d+(month>=0?' · <b>Sorotan '+m+'</b>':'');
+  $('daysScope').innerHTML=m+' · Hari biasa dan akhir pekan'+(day>=0?' · <b>Pilihan '+d+'</b>':'');
+  $('monthsScope').innerHTML='Semua bulan · '+d+(month>=0?' · <b>Pilihan '+m+'</b>':'');
   $('pagesScope').textContent=m+' · '+d;
 
-  $('tables').innerHTML=Object.keys(data).map(id=>'<table><caption>'+titles[id]+' · '+$(id+'Scope').textContent+'</caption><thead><tr><th>Kelompok</th><th>Baru</th><th>Kembali</th><th>Selisih¹</th></tr></thead><tbody>'+
-    data[id].map((p,i)=>'<tr><th scope="row">'+labels[id][i]+'</th>'+p.map(v=>'<td>'+pct(v.rate)+'<span>'+(v.n?fraction(v):'Tanpa data')+'</span></td>').join('')+'<td>'+(gap(p)==null?'—':dec(gap(p)))+'</td></tr>').join('')+'</tbody></table>').join('')+'<p>¹ Persentase baru dikurangi persentase kembali, dalam poin persentase. Semua baris mengikuti cakupan grafik masing-masing.</p>';
+  $('tables').innerHTML=Object.keys(data).map(id=>'<table><caption>'+titles[id]+' · '+$(id+'Scope').textContent+'</caption><thead><tr><th>Kelompok</th><th>Pengunjung Baru</th><th>Pengunjung Lama</th><th>Selisih¹</th></tr></thead><tbody>'+
+    data[id].map((p,i)=>'<tr><th scope="row">'+labels[id][i]+'</th>'+p.map(v=>'<td>'+pct(v.rate)+'<span>'+(v.n?fraction(v):'Tanpa data')+'</span></td>').join('')+'<td>'+(gap(p)==null?'—':dec(gap(p)))+'</td></tr>').join('')+'</tbody></table>').join('')+'<p>¹ Tingkat pembelian Pengunjung Baru dikurangi tingkat pembelian Pengunjung Lama, dalam poin persentase. Semua baris mengikuti cakupan grafik masing-masing.</p>';
 }
 function ceiling(rows,base){
   return Math.max(base,Math.ceil(Math.max(...rows.flat().map(v=>v.rate||0))/10)*10);
@@ -136,7 +138,7 @@ const annotations={
       const missing=data[id][i].every(v=>!v.n);
       if(i!==selected&&!missing)continue;
       const w=x.width/data[id].length*(id==='months'?0.72:0.95);
-      ctx.fillStyle=missing?'#f1f2f5':'#edf0ff';
+      ctx.fillStyle=missing?'#e9e2d780':'#ffe5c9';
       ctx.fillRect(x.getPixelForValue(i)-w/2,a.top,w,a.height);
     }
     ctx.restore();
@@ -144,7 +146,7 @@ const annotations={
   beforeDatasetsDraw(chart){
     if(chart.canvas.id!=='pages'||!chart.isDatasetVisible(0)||!chart.isDatasetVisible(1))return;
     const ctx=chart.ctx;
-    ctx.save();ctx.strokeStyle='#919ec5';ctx.lineWidth=3;
+    ctx.save();ctx.strokeStyle='#9c9789';ctx.lineWidth=3;
     data.pages.forEach((p,i)=>{
       if(gap(p)==null)return;
       const [a,b]=groups.map((_,j)=>chart.getDatasetMeta(j).data[i]);
@@ -167,18 +169,19 @@ const annotations={
       });
     }
     if(id==='pages'){
-      const col=j=>width-264+174*j;
-      drawText(ctx,'Halaman',0,14,'left','#414652',13,true);
+      const col=j=>width-(width<760?228:251)+(width<760?153:167)*j;
+      drawText(ctx,'Jumlah halaman',0,9,'left','#414652',12,true);
+      drawText(ctx,'produk yang dibuka',0,24,'left','#414652',12,true);
       groups.forEach((name,j)=>{
         if(chart.isDatasetVisible(j))drawText(ctx,name,col(j),14,'center','#414652',13,true);
       });
       data.pages.forEach((p,i)=>{
         const cy=y.getPixelForValue(i);
-        drawText(ctx,ranges[i],0,cy,'left','#161923',14,true);
+        drawText(ctx,['0 (tidak ada)','1–7','8–18','19–38','39–84','85 atau lebih'][i],0,cy,'left','#161923',14,true);
         p.forEach((v,j)=>{
           if(!chart.isDatasetVisible(j))return;
           const value=v.n?pct(v.rate)+'  ('+fraction(v)+')':'—';
-          drawText(ctx,value,col(j),cy,'center',j?'#414f8b':colors[0],14,true);
+          drawText(ctx,value,col(j),cy,'center',j?'#146660':colors[0],width<760?12:13,true);
         });
       });
     }
@@ -195,9 +198,9 @@ function createChart(id){
     borderDash:j?[6,3]:[],spanGaps:false,showLine:!horizontal&&!bar
   }));
   const ticks={color:'#404552',font:{size:13},autoSkip:false,maxRotation:0};
-  const numeric={min:0,max:40,border:{display:false},grid:{color:'#e6e7ec',drawTicks:false},
+  const numeric={title:{display:true,text:'Tingkat pembelian (%)',color:'#384749',font:{size:12,weight:'bold'}},min:0,max:40,border:{display:false},grid:{color:'#46375a23',drawTicks:false},
     ticks:{...ticks,padding:6,stepSize:10,callback:v=>v+'%'}};
-  const categories={type:'category',offset:true,border:{display:false},grid:{display:false},ticks:{...ticks,padding:9}};
+  const categories={title:{display:true,text:bar?'Jenis hari':'Bulan kunjungan',color:'#384749',font:{size:12,weight:'bold'}},type:'category',offset:true,border:{display:false},grid:{display:false},ticks:{...ticks,padding:9}};
   const chart=new Chart($(id),{
     type:bar?'bar':horizontal?'scatter':'line',plugins:[annotations],
     data:{labels:id==='months'?shortMonths:labels[id],datasets:dataset},
@@ -206,7 +209,7 @@ function createChart(id){
       layout:{padding:{top:bar?16:horizontal?0:8,right:bar?2:0,left:0,bottom:0}},
       scales:horizontal?{x:{...numeric,position:'top'},y:{min:-.5,max:5.5,reverse:true,display:false}}:{x:categories,y:numeric},
       onResize(c,{width}){
-        if(horizontal)c.options.layout.padding={left:95,right:365,bottom:0,top:0};
+        if(horizontal)c.options.layout.padding={left:128,right:width<760?308:340,bottom:0,top:0};
         else c.options.scales.x.ticks.font.size=width<480?12:13;
       }
     }
@@ -244,7 +247,7 @@ function syncLegend(chart){
 function hideTip(){ $('tip').hidden=true; }
 function showTip(chart,i){
   const id=chart.canvas.id, p=data[id][i], tip=$('tip');
-  let title=id==='pages'?ranges[i]+' halaman produk':labels[id][i];
+  let title=id==='pages'?(i===0?'Tidak membuka halaman produk':ranges[i]+' halaman produk'):labels[id][i];
   if(id==='months'&&day>=0)title+=' · '+days[day];
   if(id==='days'&&month>=0)title+=' · '+months[month];
   const shown=p.map((v,j)=>({...v,j})).filter(v=>chart.isDatasetVisible(v.j));
@@ -253,7 +256,7 @@ function showTip(chart,i){
   let note=shown.length===1?'':diff==null?'Perbandingan belum tersedia.':'Selisih '+dec(Math.abs(diff))+' poin persentase.';
   if(shown.some(v=>v.n>0&&v.n<30))note+=' Sampel kecil (&lt;30 kunjungan).';
   if(id!=='pages'&&p.some(v=>v.n))note+=active===i?' Pilih lagi untuk membatalkan.':' Pilih untuk memfilter.';
-  tip.innerHTML='<strong>'+title+'</strong>'+shown.map(({j,...v})=>'<div><i class="'+(j?'back':'')+'"></i>'+groups[j]+' '+(v.n?fraction(v):'tanpa data')+'<b>'+pct(v.rate)+'</b></div>').join('')+(note?'<small>'+note+'</small>':'');
+  tip.innerHTML='<strong>'+title+'</strong>'+shown.map(({j,...v})=>'<div><i class="'+(j?'back':'')+'"></i>'+groups[j]+'<b>'+pct(v.rate)+'</b></div><span>'+(v.n?num(v.buy)+' dari '+num(v.n)+' kunjungan menghasilkan pembelian.':'Tidak ada kunjungan.')+'</span>').join('')+(note?'<small>'+note+'</small>':'');
   tip.hidden=false;
   const rect=chart.canvas.getBoundingClientRect();
   const x=rect.left+(id==='pages'?chart.width/2:chart.scales.x.getPixelForValue(i));
@@ -366,3 +369,21 @@ async function loadCharts(){
   await loadScript('vendor/chart.umd.min.js');
 }
 start();
+
+
+$('mini').append(document.querySelector('.scene').cloneNode(true));
+$('download').href=$('csv2').href='data/online_shoppers_intention.csv';
+function route(){
+ const options=['beranda','ringkasan','tren','produk'];
+ const i=Math.max(0,options.indexOf(location.hash.slice(1)));
+ document.body.classList.toggle('home',!i);
+ document.querySelectorAll('nav a').forEach((a,j)=>j===i?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
+ document.querySelectorAll('article').forEach((article,j)=>article.hidden=i!==j+1);
+ document.querySelector('.heading h1').textContent=['','Ringkasan belanja','Tren bulanan','Aktivitas Belanja'][i];
+ hideTip();
+ window.scrollTo(0,0);
+ const chart=charts[['','days','months','pages'][i]];
+ if(chart){chart.resize();chart.update()}
+}
+window.addEventListener('hashchange',route);
+route();
